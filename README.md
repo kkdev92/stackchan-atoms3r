@@ -23,6 +23,8 @@ Project page: <https://kkdev92.dev/>
 
 ## Table of Contents
 
+Before reporting a problem or working on this project, read the [project guide](PROJECT_GUIDE.md).
+
 - [Features](#features)
 - [Hardware and Tooling](#hardware-and-tooling)
 - [Installation](#installation)
@@ -316,7 +318,8 @@ for the current component graph and runtime flow.
 
 Use the device only on a network you control. Do not expose its HTTP server or
 the diagnostic gateway directly to the internet. For the reporting process and
-the full operational guidance, see [SECURITY.md](SECURITY.md).
+the full operational guidance, see the
+[security section of the project guide](PROJECT_GUIDE.md#security-and-private-reports).
 
 ---
 
@@ -388,7 +391,7 @@ on Linux or `.\tools\run-qemu.ps1 -Install` on Windows.
 | [Design principles](docs/architecture/design-principles.md) | The boundaries the layout exists to hold, and what enforces each |
 | [Pins and peripherals](docs/hardware/pins-and-peripherals.md) | What is wired where, and the register values that were measured |
 | [Windows on Arm setup](docs/operations/windows-on-arm-setup.md) | Windows on Arm toolchain setup |
-| [Contributing guide](CONTRIBUTING.md) | How to run the checks, and what a change is expected to bring |
+| [Project guide](PROJECT_GUIDE.md#development-instructions) | How to run the checks, and what a change is expected to bring |
 | [Security policy](SECURITY.md) | How to report something privately |
 
 ---
@@ -407,29 +410,17 @@ modification changes it.
 
 ## Contributing
 
-Bug reports, documentation fixes, and focused pull requests are welcome —
-thank you for helping make stackchan-atoms3r better 🙌
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
-
-If a check cannot be run in your environment, note that in the pull request so
-it can be completed during review. Opening an issue before a larger change is
-appreciated because it helps confirm the current scope and hardware needs.
+Start with the [project guide](PROJECT_GUIDE.md) for development and verification. To submit an issue or pull request, see the [shared contribution guidelines](https://github.com/kkdev92/.github/blob/main/CONTRIBUTING.md).
 
 ---
 
 ## Support & Maintenance Policy
 
+For a bug report, follow the [reporting instructions](PROJECT_GUIDE.md#reporting-a-problem).
+
 stackchan-atoms3r is a personal hobby project maintained in spare time. Support
 is best-effort, so issue responses and releases may take a little time — thank
 you for your patience.
-
-Helpful details for a bug report include:
-
-- Board and voice-base revision, if known
-- Build environment and PlatformIO version
-- The relevant serial log with tokens, passwords, and private addresses removed
-- The command request and response, if the issue involves the API
-- Whether the behavior also appears with the diagnostic gateway
 
 Security-related reports should follow [SECURITY.md](SECURITY.md).
 Really appreciate you trying stackchan-atoms3r 💛
