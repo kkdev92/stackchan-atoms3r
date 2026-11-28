@@ -5,7 +5,7 @@ When behavior and documentation differ, please report the mismatch so they can
 be corrected together.
 
 The interface uses plain HTTP on a trusted local network. See
-[SECURITY.md](../../SECURITY.md) before connecting the device to a shared
+the [security model](../../PROJECT_GUIDE.md#security-model) before connecting the device to a shared
 network.
 
 ## 1. HTTP routes
