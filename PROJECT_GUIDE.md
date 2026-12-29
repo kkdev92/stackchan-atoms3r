@@ -1,6 +1,8 @@
 # StackChan ATOMS3R firmware project guide
 
-Start here before taking action in this project. Read the section for your task: [reporting a problem](#reporting-a-problem), [verifying a change](#verifying-a-change), [development instructions](#development-instructions), or [security and private reports](#security-and-private-reports). Consult this guide again if your task changes.
+Before taking action, read the section for your task. Return here if the task changes.
+
+[Report a problem](#reporting-a-problem) · [Develop](#development-instructions) · [Verify a change](#verifying-a-change) · [Edit documentation](#editing-documentation) · [Report privately](#security-and-private-reports)
 
 ## Reporting a problem
 
@@ -25,6 +27,12 @@ Use the rows that apply to your change when preparing a merge candidate.
 | Device interfaces | Update the matching documentation, examples and tests. Check the firmware and gateway combination when both ends are affected. |
 
 See the [shared contribution guidelines](https://github.com/kkdev92/.github/blob/main/CONTRIBUTING.md) for the two pull request options.
+
+## Editing documentation
+
+Keep setup and recovery in the [device guide](docs/setup.md). Record whether evidence comes from the host, QEMU or a physical device. Only a hardware check can verify the screen, microphone and speaker.
+
+Keep the first working example in the README easy to find. Put detailed settings, edge cases and diagnostics in the relevant guide. When a page moves, check links from package descriptions and other guides as well as the README.
 
 ## Development instructions
 
