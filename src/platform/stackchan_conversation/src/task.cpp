@@ -14,6 +14,7 @@
 
 #include "stackchan/app/conversation.hpp"
 #include "stackchan/app/playback_stager.hpp"
+#include "stackchan/app/playback_write.hpp"
 #include "stackchan/conversation/gateway_client.hpp"
 #include "stackchan/domain/ids.hpp"
 #include "stackchan/identity/device.hpp"
@@ -197,33 +198,17 @@ class Player final : public app::ConversationTurn::Listener {
       g_deps.face->set_talking(true);
     }
 
-    // Handed over in one go. Writing proceeds at the speed the hardware
-    // accepts, so there is no gap regardless of how the audio arrived.
-    const std::size_t written = write_all(stager_.staged_samples(), count);
+    // Writing proceeds at the speed the hardware accepts, so there is no gap
+    // regardless of how the audio arrived. A cancellation ends it early.
+    const auto token = g_deps.cancellation->token();
+    const std::size_t written = app::write_until_cancelled(
+        *g_deps.sink, stager_.staged_samples(), count, token, &now_ms);
+    if (written < count && !token.cancelled()) {
+      ESP_LOGW(kTag, "playback stalled; dropping the rest of this sentence");
+    }
     played_ += written;
     ESP_LOGI(kTag, "played %ums of audio", static_cast<unsigned>(written / 16));
     stager_.flushed(now_ms());
-  }
-
-  // Write everything, under a deadline. Give up if it cannot be written.
-  [[nodiscard]] std::size_t write_all(const ports::Sample* samples,
-                                      std::size_t count) {
-    std::size_t written = 0;
-    while (written < count) {
-      if (g_deps.cancellation != nullptr &&
-          g_deps.cancellation->token().cancelled()) {
-        break;
-      }
-      const std::uint32_t t = now_ms();
-      const std::size_t wrote = g_deps.sink->write(
-          samples + written, count - written, runtime::Deadline::after(t, 1000), t);
-      if (wrote == 0) {
-        ESP_LOGW(kTag, "playback stalled; dropping the rest of this chunk");
-        break;
-      }
-      written += wrote;
-    }
-    return written;
   }
 
   app::PlaybackStager& stager_;

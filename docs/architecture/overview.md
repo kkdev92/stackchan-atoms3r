@@ -114,8 +114,9 @@ delegated to `RequestRouter` in core.
 
 A shared atomic cancellation source carries ordinary cancellation and
 emergency stop. The conversation checks it between bounded reads and writes.
-Ordinary cancellation is cleared after the turn; emergency stop requires
-`estop.clear` during the current boot.
+Speech is written in slices of 100 ms, so it stops within one slice plus the
+240 ms that the audio hardware holds. Ordinary cancellation is cleared after
+the turn; emergency stop requires `estop.clear` during the current boot.
 
 ## Conversation flow
 

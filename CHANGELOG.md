@@ -10,6 +10,14 @@ this project's code with third-party components and carries its own verification
 and attribution obligations. Build it from a checkout, and ask a running device
 for its version and build hash with `device.describe`.
 
+## Unreleased
+
+### Fixed
+
+- Cancelling a conversation, or engaging the emergency stop, ends the speech in
+  the middle of a sentence. The sentence that was being spoken went on to its
+  end first, which could take several seconds
+
 ## 0.1.1
 
 Flashing over 0.1.0 keeps the stored Wi-Fi settings, access token and gateway
