@@ -29,7 +29,7 @@ set(COMPONENTS main src __pio_env espcoredump)
 # metadata.
 #
 # Keep this in step with the release tag.
-set(PROJECT_VER "0.1.0")
+set(PROJECT_VER "0.1.1")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(stackchan_atoms3r)
