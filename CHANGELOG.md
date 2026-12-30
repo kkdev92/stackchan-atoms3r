@@ -10,6 +10,42 @@ this project's code with third-party components and carries its own verification
 and attribution obligations. Build it from a checkout, and ask a running device
 for its version and build hash with `device.describe`.
 
+## 0.1.1
+
+Flashing over 0.1.0 keeps the stored Wi-Fi settings, access token and gateway
+address. The command interface and the gateway protocol have not changed.
+
+### Security
+
+- The DHCP server of the setup network no longer reads past the end of a crafted
+  request. A client that had joined that network, which takes the password on
+  the display, could crash the device. The flaw was in ESP-IDF 6.0.1
+  ([GHSA-g764-gwc3-75m5](https://github.com/espressif/esp-idf/security/advisories/GHSA-g764-gwc3-75m5),
+  CVE-2026-45160)
+
+### Changed
+
+- The firmware is built with ESP-IDF 6.1.1 (was 6.0.1) and M5GFX 0.2.29 (was
+  0.2.26). PlatformIO downloads both on the next build
+- A checkout that was built before keeps its generated `sdkconfig.atoms3r-*`
+  files, and with them the interrupt watchdog of 300 ms. Delete the files to get
+  the 800 ms that ESP-IDF 6.1 uses on this board
+
+### Fixed
+
+- Recording and playback wait for the audio hardware as long as the firmware
+  intends. They gave up after a tenth of that time, so every start logged two
+  `read: ESP_ERR_TIMEOUT` warnings, and the startup check of the microphone
+  judged 30 ms of sound instead of 100 ms. No recorded or played sound was lost
+
+### Hardware verification
+
+- One AtomS3R on an Atomic Voice Base, one network, and the safe and debug
+  configurations. A spoken question and a question sent as text went through the
+  reference gateway, with a real language model and speech synthesis, on the
+  debug configuration. The release configuration was built but not run on a
+  device
+
 ## 0.1.0
 
 The first public version, so everything is new — there is no earlier one for

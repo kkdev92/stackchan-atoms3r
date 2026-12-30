@@ -13,7 +13,7 @@ without running a speech service or a language model.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Board](https://img.shields.io/badge/board-M5Stack%20AtomS3R-blue.svg)](docs/hardware/pins-and-peripherals.md)
 
-> **Status:** 0.1.0 (best-effort maintenance)
+> **Status:** 0.1.1 (best-effort maintenance)
 
 [Hardware](docs/hardware/pins-and-peripherals.md) · [Command API](docs/api/device-interface.md) · [Conversation gateway](https://github.com/kkdev92/stackchan-atoms3r-gateway)
 
