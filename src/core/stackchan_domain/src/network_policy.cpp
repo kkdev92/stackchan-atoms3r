@@ -18,6 +18,7 @@ NetworkPolicy::NetworkPolicy(std::uint32_t first_backoff_ms,
 
 void NetworkPolicy::set_provisioned(bool provisioned) noexcept {
   provisioned_ = provisioned;
+  untried_ = provisioned;
   if (!provisioned) {
     phase_ = NetworkPhase::unprovisioned;
     failures_ = 0;
@@ -45,6 +46,7 @@ void NetworkPolicy::on_attempt_started(std::uint32_t now_ms) noexcept {
     return;
   }
   (void)now_ms;
+  untried_ = false;
   phase_ = NetworkPhase::connecting;
 }
 
@@ -58,6 +60,11 @@ void NetworkPolicy::on_connected() noexcept {
 void NetworkPolicy::on_failed(std::uint32_t now_ms) noexcept {
   if (!provisioned_) {
     return;
+  }
+  if (phase_ == NetworkPhase::backoff) {
+    // Nothing was in flight or connected, so the failure is that of the
+    // current credentials: the attempt with them could not even be started.
+    untried_ = false;
   }
   if (failures_ < UINT8_MAX) {
     ++failures_;
@@ -84,10 +91,10 @@ bool NetworkPolicy::should_attempt(std::uint32_t now_ms) const noexcept {
       phase_ == NetworkPhase::connected) {
     return false;
   }
-  // While clients are attached, do not retry credentials already known to
-  // fail. Zero failures means they were only just entered, so that one
-  // attempt is allowed through.
-  if (guests_ > 0 && failures_ > 0) {
+  // While clients are attached, do not retry credentials that have already
+  // been tried. The failure count cannot tell: it also counts the end of an
+  // attempt that was made with the credentials before these.
+  if (guests_ > 0 && !untried_) {
     return false;
   }
   return elapsed(backoff_since_, now_ms) >= backoff_ms_;

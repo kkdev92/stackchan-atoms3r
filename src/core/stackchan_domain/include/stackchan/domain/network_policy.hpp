@@ -67,9 +67,10 @@ class NetworkPolicy {
   // channel, which disconnects them — so the very act of retrying knocks
   // the person off the setup page while they are trying to submit it.
   //
-  // The exception is the first attempt right after new credentials arrive
-  // (zero failures), because whoever entered them is watching the screen
-  // for the outcome.
+  // The exception is the first attempt with new credentials, because whoever
+  // entered them is watching the screen for the outcome. They may have
+  // arrived while the previous ones were being tried or were in use; the
+  // failure or the disconnection that follows is not theirs.
   void set_guest_count(std::uint8_t guests) noexcept { guests_ = guests; }
 
   // A connection attempt has started.
@@ -103,6 +104,7 @@ class NetworkPolicy {
 
   NetworkPhase phase_ = NetworkPhase::unprovisioned;
   bool provisioned_ = false;
+  bool untried_ = false;  // no attempt has been made with the credentials yet
   std::uint8_t guests_ = 0;
   std::uint8_t failures_ = 0;
   std::uint32_t backoff_ms_ = 0;
