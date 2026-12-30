@@ -78,10 +78,13 @@ std::uint32_t PlaybackStager::remaining_ms(std::uint32_t now_ms) const noexcept 
   if (!spoke_) {
     return 0;
   }
-  // Compared as a **signed** difference so the wrap is handled. Subtracting
-  // unsigned turns "one millisecond past" into an enormous positive number.
-  const auto left = static_cast<std::int32_t>(until_ms_ - now_ms);
-  return left > 0 ? static_cast<std::uint32_t>(left) : 0;
+  // The unsigned difference survives the wrap, and is enormous once the
+  // moment has passed. What is still sounding can never be more than the
+  // hardware holds, so anything beyond that is in the past. The sign of the
+  // difference is not enough to tell: it turns positive again after 24.8
+  // days, and the caller sleeps for as long as it is told.
+  const std::uint32_t left = until_ms_ - now_ms;
+  return left <= sink_depth_ms_ ? left : 0;
 }
 
 }  // namespace stackchan::app
