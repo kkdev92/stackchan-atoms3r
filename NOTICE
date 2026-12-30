@@ -38,7 +38,7 @@ M5GFX
   MIT License
   https://github.com/m5stack/M5GFX
 
-  Version 0.2.26 is fetched as a managed component and used by
+  Version 0.2.29 is fetched as a managed component and used by
   src/platform/stackchan_display. Its source package includes additional
   third-party material. Check the release link map and preserve the notices
   for material included in the artifact being distributed.
