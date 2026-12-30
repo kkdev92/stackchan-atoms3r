@@ -389,13 +389,14 @@ std::size_t VoiceBase::read(ports::Sample* out, std::size_t count,
     return 0;
   }
   // Wait only until the deadline. No unbounded wait exists (invariant 4).
+  //
+  // The driver takes milliseconds and converts them to ticks itself. It
+  // applies the limit to each DMA block, and a block takes 30 ms to fill.
   const std::uint32_t wait_ms = deadline.remaining(now_ms);
-  const TickType_t ticks =
-      wait_ms == runtime::Deadline::kUnbounded ? portMAX_DELAY : pdMS_TO_TICKS(wait_ms);
 
   std::size_t read_bytes = 0;
   const esp_err_t err = i2s_channel_read(g_rx, out, count * sizeof(ports::Sample),
-                                         &read_bytes, ticks);
+                                         &read_bytes, wait_ms);
   if (err != ESP_OK) {
     // Report what went wrong: zero samples from a timeout and zero samples
     // from a wrong state need different fixes.
@@ -475,13 +476,12 @@ std::size_t VoiceBase::write(const ports::Sample* samples, std::size_t count,
   if (!direction_.playing() || samples == nullptr || count == 0) {
     return 0;
   }
+  // Milliseconds, as for reading.
   const std::uint32_t wait_ms = deadline.remaining(now_ms);
-  const TickType_t ticks =
-      wait_ms == runtime::Deadline::kUnbounded ? portMAX_DELAY : pdMS_TO_TICKS(wait_ms);
 
   std::size_t written_bytes = 0;
   const esp_err_t err = i2s_channel_write(g_tx, samples, count * sizeof(ports::Sample),
-                                          &written_bytes, ticks);
+                                          &written_bytes, wait_ms);
   if (err != ESP_OK && err != ESP_ERR_TIMEOUT) {
     return 0;
   }
