@@ -131,27 +131,20 @@ fi
 # and would never reach any of this project's code.
 merge_image() {
   local out="${BUILD_DIR}/flash_image.bin"
-  local args=(--chip esp32s3 merge_bin --fill-flash-size 8MB -o "$out"
+  local args=(--chip esp32s3 merge-bin --pad-to-size 8MB -o "$out"
               0x0     "${BUILD_DIR}/bootloader.bin"
               0x8000  "${BUILD_DIR}/partitions.bin"
               0x10000 "${BUILD_DIR}/firmware.bin")
 
   # esptool comes from PlatformIO's own package when there is one, because that
-  # is the version the build was made with. Failing that, whatever is installed.
-  #
-  # Any Python will do to run it. PlatformIO installed from pip has no penv, so
-  # requiring one would fail on exactly the machines CI runs on; esptool.py puts
-  # its own bundled dependencies on sys.path before importing anything, and the
-  # only one it expects from the environment is pyserial, which PlatformIO
-  # itself depends on.
-  local pio_esptool="${PIO_CORE}/packages/tool-esptoolpy/esptool.py"
-  local python="python3"
-  [ -x "${PIO_CORE}/penv/bin/python" ] && python="${PIO_CORE}/penv/bin/python"
+  # is the version the build was made with. Failing that, whatever is installed;
+  # the command and its option have these names from esptool 5 on.
+  local pio_esptool="${PIO_CORE}/packages/tool-esptool/esptool"
 
-  if [ -f "$pio_esptool" ]; then
-    "$python" "$pio_esptool" "${args[@]}"
-  elif command -v esptool.py >/dev/null; then
-    esptool.py "${args[@]}"
+  if [ -x "$pio_esptool" ]; then
+    "$pio_esptool" "${args[@]}"
+  elif command -v esptool >/dev/null; then
+    esptool "${args[@]}"
   elif python3 -c 'import esptool' >/dev/null 2>&1; then
     python3 -m esptool "${args[@]}"
   else

@@ -30,7 +30,7 @@ ESP-IDF
   Apache License 2.0
   https://github.com/espressif/esp-idf
 
-  The pinned firmware framework is ESP-IDF 6.0.1. Preserve the applicable
+  The pinned firmware framework is ESP-IDF 6.1.1. Preserve the applicable
   framework and binary-component notices when distributing firmware.
 
 M5GFX

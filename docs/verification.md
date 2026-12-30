@@ -51,7 +51,7 @@ request.
 - **Bounded gateway URL.** Only `http://` URLs of at most 120 bytes are accepted
 - **Partial emulation.** QEMU checks startup but does not emulate Wi-Fi, the display, I2C, or audio
 - **Physical verification required.** Hardware-dependent behavior still needs a real device
-- **Dependency warning.** The pinned display component emits legacy-I2C and LEDC deprecation warnings with ESP-IDF 6.0.1
+- **Dependency warning.** The pinned display component emits legacy-I2C and LEDC deprecation warnings with ESP-IDF 6.1.1
 - **No additional device features.** Servo, infrared, OTA update handling, wake-word detection, and voice activity detection are not implemented
 - **Coverage.** This version has not been soak-tested across multiple boards and networks
 

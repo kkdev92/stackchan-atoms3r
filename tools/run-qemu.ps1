@@ -105,15 +105,12 @@ Write-Host '=== merging the flash image ===' -ForegroundColor Cyan
 # application it would find no second-stage bootloader and no partition table,
 # and would never reach any of this project's code.
 #
-# Merged here rather than in WSL because esptool and its dependencies come with
-# PlatformIO, which is installed on the Windows side.
-. "$PSScriptRoot\find-platformio.ps1"
-$pio = Get-PlatformIOPath
-$esptool = Join-Path $HOME '.platformio\packages\tool-esptoolpy\esptool.py'
-$python = Join-Path (Split-Path $pio -Parent) 'python.exe'
+# Merged here rather than in WSL because esptool comes with PlatformIO, which is
+# installed on the Windows side.
+$esptool = Join-Path $HOME '.platformio\packages\tool-esptool\esptool.exe'
 $image = "$buildDir/flash_image.bin"
 
-& $python $esptool --chip esp32s3 merge_bin --fill-flash-size 8MB -o $image `
+& $esptool --chip esp32s3 merge-bin --pad-to-size 8MB -o $image `
     0x0      "$buildDir/bootloader.bin" `
     0x8000   "$buildDir/partitions.bin" `
     0x10000  "$buildDir/firmware.bin"
