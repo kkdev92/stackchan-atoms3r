@@ -6,8 +6,10 @@
 #include <vector>
 
 #include "stackchan/app/conversation.hpp"
+#include "stackchan/app/playback_stager.hpp"
 
 using stackchan::app::ConversationTurn;
+using stackchan::app::PlaybackStager;
 using stackchan::domain::ErrorCode;
 using stackchan::domain::Expression;
 
@@ -83,6 +85,37 @@ class Recorder final : public ConversationTurn::Listener {
   }
 
   std::vector<std::string> log;
+};
+
+// Stages the audio the way the conversation task does, and notes the
+// expression each stretch of speech is played under.
+class Spoken final : public ConversationTurn::Listener {
+ public:
+  void on_recognized(std::string_view, bool) override {}
+  void on_sentence(Expression expression, std::string_view) override {
+    speak(stager_.begin_sentence(expression));
+  }
+  void on_audio(const stackchan::ports::Sample* samples, std::size_t count) override {
+    TEST_ASSERT_EQUAL_UINT32(count, stager_.accept(samples, count));
+  }
+  void on_finished(ConversationTurn::Outcome outcome, ErrorCode) override {
+    speak(stager_.finish(outcome == ConversationTurn::Outcome::completed));
+  }
+
+  std::string log;
+
+ private:
+  void speak(std::size_t count) {
+    if (count == 0) {
+      return;
+    }
+    log += std::string{to_string(stager_.expression_to_speak())} + ":" +
+           std::to_string(count) + " ";
+    stager_.flushed(0);
+  }
+
+  std::array<stackchan::ports::Sample, 4096> stage_{};
+  PlaybackStager stager_{stage_.data(), stage_.size(), 240};
 };
 
 // A complete, well-formed exchange: the recognised text, a happy sentence
@@ -166,6 +199,69 @@ void test_finished_without_terminator_text_is_flushed_by_last() {
   TEST_ASSERT_EQUAL_STRING("sent:doubt:うーん", log[0].c_str());
   TEST_ASSERT_EQUAL_STRING("audio:16:7:22", log[1].c_str());
   TEST_ASSERT_EQUAL_STRING("fin:1:none", log[2].c_str());
+}
+
+void test_a_sentence_is_announced_before_its_audio_whatever_ends_it() {
+  // The listener switches the face when a sentence is announced, so an
+  // announcement that waits for the next event comes too late for the audio
+  // that arrived with the text.
+  for (const char* ending : {"Hello.", "Hello", "3.", "Well...", "OK :)", "晴れ、",
+                             "またね", "うーん…", "[note]", "Really?", "やあ。"}) {
+    std::string s;
+    s += audio_event(0, (std::string{"[happy]"} + ending).c_str(), ramp(1, 8), false);
+    s += audio_event(1, nullptr, ramp(20, 8), false);
+    s += audio_event(2, (std::string{"[sad]"} + ending).c_str(), ramp(40, 8), false);
+    s += audio_event(3, nullptr, {}, true);  // the end, with no audio of its own
+    s += sse(R"({"v":1,"kind":"event","name":"conversation.finished","payload":{"reason":"completed"}})");
+
+    const std::vector<std::string> expected = {
+        std::string{"sent:happy:"} + ending, "audio:8:1:8", "audio:8:20:27",
+        std::string{"sent:sad:"} + ending,   "audio:8:40:47", "fin:1:none",
+    };
+    const auto log = run_whole(s);
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(expected.size(), log.size(), ending);
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+      TEST_ASSERT_EQUAL_STRING_MESSAGE(expected[i].c_str(), log[i].c_str(), ending);
+    }
+  }
+}
+
+void test_each_sentence_is_spoken_under_its_own_expression() {
+  // The reply of tools/echo-gateway.py: two English sentences, each ending
+  // in a period, with the expression changing between them.
+  std::string s;
+  s += audio_event(0, "[happy]Diagnostic reply received.", ramp(1, 1000), false);
+  s += audio_event(1, nullptr, ramp(1, 500), false);
+  s += audio_event(2, "[sad]This reply uses generated tones.", ramp(1, 1000), false);
+  s += audio_event(3, nullptr, ramp(1, 200), true);
+  s += sse(R"({"v":1,"kind":"event","name":"conversation.finished","payload":{"reason":"completed"}})");
+
+  Spoken spoken;
+  ConversationTurn turn{spoken};
+  turn.feed(s);
+  TEST_ASSERT_EQUAL(ConversationTurn::Outcome::completed, turn.outcome());
+  TEST_ASSERT_EQUAL_STRING("happy:1500 sad:1200 ", spoken.log.c_str());
+}
+
+void test_a_long_sentence_keeps_its_last_words() {
+  // The segmenter cuts at 60 bytes. What is left over belongs to the same
+  // sentence, so it is announced with it and not with the next one.
+  const std::string words(500, 'a');
+  std::string s;
+  s += audio_event(0, ("[happy]" + words).c_str(), ramp(1, 8), true);
+
+  Recorder recorder;
+  ConversationTurn turn{recorder};
+  turn.feed(s);
+
+  std::string announced;
+  for (const auto& line : recorder.log) {
+    if (line.rfind("sent:happy:", 0) == 0) {
+      announced += line.substr(11);
+    }
+  }
+  TEST_ASSERT_EQUAL_STRING(words.c_str(), announced.c_str());
+  TEST_ASSERT_EQUAL_STRING("audio:8:1:8", recorder.log.back().c_str());
 }
 
 void test_cancelled_reason_maps_to_the_cancelled_outcome() {
@@ -317,6 +413,9 @@ int main() {
   RUN_TEST(test_a_full_turn_produces_the_expected_instruction_sequence);
   RUN_TEST(test_every_split_point_yields_the_same_instructions);
   RUN_TEST(test_finished_without_terminator_text_is_flushed_by_last);
+  RUN_TEST(test_a_sentence_is_announced_before_its_audio_whatever_ends_it);
+  RUN_TEST(test_each_sentence_is_spoken_under_its_own_expression);
+  RUN_TEST(test_a_long_sentence_keeps_its_last_words);
   RUN_TEST(test_cancelled_reason_maps_to_the_cancelled_outcome);
   RUN_TEST(test_a_sequence_gap_fails_instead_of_playing_with_a_hole);
   RUN_TEST(test_a_wrong_rate_is_counted_and_skipped);
