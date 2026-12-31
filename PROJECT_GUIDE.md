@@ -129,8 +129,9 @@ tools/run-qemu.sh --check
 .\tools\run-qemu.ps1 -Check
 ```
 
-Before the first run, use `tools/run-qemu.sh --install-only` on Linux or
-`.\tools\run-qemu.ps1 -Install` on Windows.
+Before the first run, and again when the pinned QEMU release changes, use
+`tools/run-qemu.sh --install-only` on Linux or `.\tools\run-qemu.ps1 -Install`
+on Windows.
 
 On Windows, `.\tools\check.ps1` runs the local checks.
 `.\tools\check.ps1 -All` also builds every firmware environment and runs

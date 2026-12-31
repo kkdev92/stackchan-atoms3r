@@ -16,8 +16,9 @@ Choose the check that covers the change. Hardware behavior still needs a physica
 | `atoms3r-qemu` | QEMU boot check with Wi-Fi disabled |
 | `atoms3r-release` | Release candidate with the OTA partition layout |
 
-Before the first QEMU run, install it with `bash tools/run-qemu.sh --install-only`
-on Linux or `.\tools\run-qemu.ps1 -Install` on Windows. Run only the checks your host supports.
+Before the first QEMU run, and again when the pinned release changes, install it with
+`bash tools/run-qemu.sh --install-only` on Linux or `.\tools\run-qemu.ps1 -Install` on Windows.
+Run only the checks your host supports.
 
 ```bash
 python tools/check-invariants.py
