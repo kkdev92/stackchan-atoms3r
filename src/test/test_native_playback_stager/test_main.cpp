@@ -155,6 +155,21 @@ void test_remaining_ms_survives_clock_wraparound() {
   TEST_ASSERT_EQUAL_UINT32(0, f.stager.remaining_ms(near_wrap + 240));
 }
 
+void test_remaining_ms_stays_zero_however_long_ago_the_audio_was() {
+  // The last sentence may be weeks old when a turn is wound down, because the
+  // counters are reset only when the next one reaches the gateway. Half way
+  // round the clock is 24.8 days.
+  Fixture f;
+  (void)f.stager.begin_sentence(Expression::neutral);
+  f.feed(8, 1);
+  f.stager.flushed(1000);
+  for (const std::uint32_t later :
+       {0x7FFFFFFFu, 0x80000000u, 0x80000400u, 0x80000600u, 0xC0000000u, 0xFFFFFFFFu,
+        0u, 999u}) {
+    TEST_ASSERT_EQUAL_UINT32(0, f.stager.remaining_ms(later));
+  }
+}
+
 void test_staged_samples_point_at_the_copied_audio() {
   Fixture f;
   (void)f.stager.begin_sentence(Expression::neutral);
@@ -202,6 +217,7 @@ int main(int, char**) {
   RUN_TEST(test_finish_cancelled_drops_the_rest);
   RUN_TEST(test_remaining_ms_counts_down_from_sink_depth);
   RUN_TEST(test_remaining_ms_survives_clock_wraparound);
+  RUN_TEST(test_remaining_ms_stays_zero_however_long_ago_the_audio_was);
   RUN_TEST(test_staged_samples_point_at_the_copied_audio);
   RUN_TEST(test_reset_returns_to_neutral_idle);
   RUN_TEST(test_null_or_zero_input_is_rejected);
