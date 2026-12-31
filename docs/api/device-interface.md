@@ -420,6 +420,15 @@ Every event envelope requires:
 Unknown event names are ignored for forward compatibility. SSE comment lines
 may be used as keep-alives. One assembled event may contain at most 8192 bytes.
 
+### `conversation.started`
+
+```json
+{"conversation_id":"<conversation_id>"}
+```
+
+Optional. A gateway can send it first, with the value of the
+`X-StackChan-Conversation` header. The device ignores it.
+
 ### `conversation.text`
 
 ```json

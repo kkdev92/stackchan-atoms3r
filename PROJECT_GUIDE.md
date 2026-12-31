@@ -43,7 +43,7 @@ The following development and verification requirements apply when preparing pro
 Required:
 
 - Python 3
-- PlatformIO Core 6.1.19
+- PlatformIO Core 6.2.0
 - A C++17 compiler for native tests
 
 Optional checks require:
@@ -107,7 +107,9 @@ coverage data. It takes a few minutes.
 CI installs its Python tools from `tools/requirements-ci.txt`, which pins every
 package and its dependencies by hash. If you change a version, edit
 `tools/requirements-ci.in` and regenerate the lock with the command in its
-header; the versions are chosen there and nowhere else.
+header; the versions are chosen there and nowhere else. The documents name the
+PlatformIO Core version too, and `tools/check-invariants.py` fails when one of
+them differs.
 
 For firmware, configuration, or platform changes, also build the affected
 environment. Before release, build all four firmware environments:

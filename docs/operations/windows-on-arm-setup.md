@@ -23,7 +23,7 @@ $StackchanCore = Join-Path $env:LOCALAPPDATA 'PlatformIO-Core-x64'
 
 & $StackchanPython -m venv $StackchanCore
 & "$StackchanCore\Scripts\python.exe" -m pip install --upgrade pip
-& "$StackchanCore\Scripts\python.exe" -m pip install platformio==6.1.19
+& "$StackchanCore\Scripts\python.exe" -m pip install platformio==6.2.0
 & "$StackchanCore\Scripts\pio.exe" --version
 ```
 

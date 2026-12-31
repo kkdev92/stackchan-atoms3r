@@ -11,7 +11,7 @@ Work on a network you control. Check the serial port before flashing and treat s
 | Board | M5Stack AtomS3R |
 | Audio | M5Stack Atomic Voice Base |
 | Connection | A data-capable USB cable |
-| Build | PlatformIO Core 6.1.19 |
+| Build | PlatformIO Core 6.2.0 |
 | Host tools | Python 3 with pySerial for flashing, C++17 compiler for native tests |
 | Project source baseline | C++17 |
 
@@ -186,7 +186,7 @@ recognition, text generation, or speech synthesis.
 
 ## Troubleshooting
 
-- **`pio` is not found**: Install PlatformIO Core 6.1.19 and make sure its executable is on `PATH`. Windows on Arm users can follow the [dedicated setup guide](operations/windows-on-arm-setup.md)
+- **`pio` is not found**: Install PlatformIO Core 6.2.0 and make sure its executable is on `PATH`. Windows on Arm users can follow the [dedicated setup guide](operations/windows-on-arm-setup.md)
 - **The setup network does not appear**: Check the serial log. A unit with stored credentials tries them first and raises the setup access point after repeated failures
 - **Start over with network setup**: Erasing the board removes the firmware, credentials, API token and gateway URL. Confirm the target and disconnect other boards before using this recovery procedure.
 

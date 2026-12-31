@@ -22,7 +22,7 @@ without running a speech service or a language model.
 ## What you need
 
 - M5Stack AtomS3R, M5Stack Atomic Voice Base and a data-capable USB cable
-- Python 3, PlatformIO Core 6.1.19, a C++17 compiler for native tests and pySerial for flashing
+- Python 3, PlatformIO Core 6.2.0, a C++17 compiler for native tests and pySerial for flashing
 - A local network you control for setup and communication
 
 The device uses plain HTTP. Anyone who can observe the traffic may see
