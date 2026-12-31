@@ -446,8 +446,8 @@ may be used as keep-alives. One assembled event may contain at most 8192 bytes.
 | `seq` | Required integer, starting at 0 and increasing by one |
 | `rate` | Required integer; only 16000 is supported |
 | `pcm` | Required base64, at most 4096 decoded bytes |
-| `text` | Optional on continuation chunks; identifies the sentence; at most 512 UTF-8 bytes after unescaping |
-| `last` | Optional boolean; flushes the final pending sentence when true |
+| `text` | Optional. The whole sentence, sent with its first chunk; a chunk without it continues that sentence. At most 512 UTF-8 bytes after unescaping |
+| `last` | Optional boolean; true on the final chunk |
 
 A sequence gap fails the conversation. Invalid base64 or an odd decoded byte
 count also fails the conversation. Events at another sample rate are discarded
@@ -461,6 +461,12 @@ A `text` value may begin with one of these expression markers:
 
 The marker is removed from the sentence text and selects the expression used for
 that sentence. An unrecognized bracketed marker remains ordinary text.
+
+Each `text` starts a new sentence, even when it repeats the one before, and the
+audio in the same event is played under the expression of that sentence.
+Firmware 0.1.1 and earlier waits for the next `text` or for `last` when a
+sentence does not end in one of `。！？!?`, so keep sending `last` when such
+devices are in use.
 
 ### `error.raised`
 

@@ -17,6 +17,9 @@ for its version and build hash with `device.describe`.
 - Cancelling a conversation, or engaging the emergency stop, ends the speech in
   the middle of a sentence. The sentence that was being spoken went on to its
   end first, which could take several seconds
+- A sentence is spoken with its own expression. One that did not end in any of
+  `。！？!?`, such as an English sentence ending in a period, was spoken with the
+  expression of the sentence before it
 
 ## 0.1.1
 

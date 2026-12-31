@@ -150,6 +150,11 @@ void ConversationTurn::handle_audio(std::string_view payload) noexcept {
     }
     segmenter_.feed(std::string_view{text_.data(), len});
     drain_segments();
+    // The text is the whole sentence, so it ends here whatever its last
+    // character is. Left pending, it would be announced with the next event,
+    // after this event's audio had gone out under the previous expression.
+    segmenter_.flush();
+    drain_segments();
   }
 
   std::string_view pcm_b64;
@@ -173,14 +178,6 @@ void ConversationTurn::handle_audio(std::string_view payload) noexcept {
     // kinder failure.
     finish(Outcome::failed, domain::ErrorCode::internal);
     return;
-  }
-
-  bool last = false;
-  (void)domain::json_find_bool(payload, "last", last);
-  if (last) {
-    // Emit the final sentence even if it never got a terminator.
-    segmenter_.flush();
-    drain_segments();
   }
 
   if (bytes > 0) {
