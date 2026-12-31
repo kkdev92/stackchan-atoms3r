@@ -19,4 +19,4 @@
 # was -- which looks like a successful regenerate and is not one.
 
 platformio==6.2.0
-gcovr==8.6
+gcovr==8.9
