@@ -6,8 +6,8 @@
 # to stdout. The PowerShell wrapper runs this script through WSL on Windows.
 #
 # Usage:
-#   tools/run-qemu.sh --install-only     fetch QEMU and stop; needed once
-#   tools/run-qemu.sh --install          fetch it first if absent, then run
+#   tools/run-qemu.sh --install-only     fetch the pinned QEMU and stop
+#   tools/run-qemu.sh --install          fetch it first if needed, then run
 #   tools/run-qemu.sh                    build, merge, boot, print the log
 #   tools/run-qemu.sh --check            ...and fail if the boot did not finish
 #   tools/run-qemu.sh --seconds 30
@@ -20,8 +20,9 @@ cd "$(dirname "$0")/.."
 
 # The QEMU release to fetch. Raising it means booting the firmware on the new
 # version and seeing it reach the end of startup, not just seeing it install.
-QEMU_TAG='esp-develop-9.2.2-20260417'
-QEMU_BUILD='esp_develop_9.2.2_20260417'
+# The archives' digests in qemu_asset belong to it and change with it.
+QEMU_TAG='esp-develop-9.2.2-20261109'
+QEMU_BUILD='esp_develop_9.2.2_20261109'
 QEMU_HOME="${HOME}/qemu-esp"
 
 PIO_ENV='atoms3r-qemu'
@@ -44,7 +45,7 @@ while [ $# -gt 0 ]; do
     --wait-for-gdb) wait_for_gdb=1 ;;
     --seconds)      seconds="$2"; shift ;;
     --image)        image="$2"; skip_build=1; shift ;;
-    -h|--help)      sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)      sed -n '3,/^$/p' tools/run-qemu.sh | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -54,27 +55,52 @@ say() { printf '\n=== %s ===\n' "$1"; }
 
 # ---------------------------------------------------------------- install
 
+# The build for this host, and the SHA-256 the release lists for its archive.
 qemu_asset() {
   case "$(uname -s)-$(uname -m)" in
-    Linux-aarch64)  echo "aarch64-linux-gnu" ;;
-    Linux-x86_64)   echo "x86_64-linux-gnu" ;;
-    Darwin-arm64)   echo "aarch64-apple-darwin" ;;
-    Darwin-x86_64)  echo "x86_64-apple-darwin" ;;
+    Linux-aarch64)  echo "aarch64-linux-gnu dad4a8f44b5649b1f110963d479a77edb0ad2484cde79403e3a19c50efdd5281" ;;
+    Linux-x86_64)   echo "x86_64-linux-gnu fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815" ;;
+    Darwin-arm64)   echo "aarch64-apple-darwin 35d0b68908c90697f997543e0c604d4462b46abff7c4bcb07ba513dcc300c792" ;;
+    Darwin-x86_64)  echo "x86_64-apple-darwin f0d0e055fb4e190cc2c652f0591f74ea00e543acd7b88cde7e34d24f51f87d11" ;;
     *) echo "no QEMU build is published for $(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
 }
 
+sha256_of() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+}
+
+# Whether the pinned release is in place. The file is written once the archive
+# has been checked and unpacked, so another release or an interrupted install
+# does not pass for this one.
+qemu_installed() {
+  [ -x "${QEMU_HOME}/qemu/bin/qemu-system-xtensa" ] &&
+    [ "$(cat "${QEMU_HOME}/qemu/.release" 2>/dev/null)" = "$QEMU_BUILD" ]
+}
+
 if [ "$install" = 1 ]; then
   say "installing QEMU into ${QEMU_HOME}"
-  asset="qemu-xtensa-softmmu-${QEMU_BUILD}-$(qemu_asset).tar.xz"
+  host_asset="$(qemu_asset)"
+  asset="qemu-xtensa-softmmu-${QEMU_BUILD}-${host_asset% *}.tar.xz"
+  expected="${host_asset#* }"
 
   mkdir -p "$QEMU_HOME"
   ( cd "$QEMU_HOME"
-    if [ ! -x ./qemu/bin/qemu-system-xtensa ]; then
+    if ! qemu_installed; then
       echo "  fetching ${asset}"
       curl -fsSL -o q.tar.xz \
         "https://github.com/espressif/qemu/releases/download/${QEMU_TAG}/${asset}"
+      actual="$(sha256_of q.tar.xz)"
+      if [ "$actual" != "$expected" ]; then
+        rm -f q.tar.xz
+        echo "The download is not the archive this script expects, so it was not unpacked." >&2
+        echo "  SHA-256 expected: ${expected}" >&2
+        echo "  SHA-256 received: ${actual}" >&2
+        exit 1
+      fi
+      rm -rf qemu
       tar -xf q.tar.xz
+      echo "$QEMU_BUILD" > qemu/.release
       rm -f q.tar.xz
     fi
 
@@ -99,8 +125,8 @@ if [ "$install" = 1 ]; then
 fi
 
 qemu="${QEMU_HOME}/qemu/bin/qemu-system-xtensa"
-if [ ! -x "$qemu" ]; then
-  echo "QEMU is not installed. Run this script once with --install." >&2
+if ! qemu_installed; then
+  echo "QEMU ${QEMU_BUILD} is not installed. Run once with --install (run-qemu.ps1: -Install)." >&2
   exit 1
 fi
 

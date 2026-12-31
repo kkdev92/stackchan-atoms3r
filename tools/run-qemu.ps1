@@ -10,11 +10,12 @@
     The wrapper builds and merges on Windows, then runs tools/run-qemu.sh
     inside WSL.
 
-    Run with -Install once before the first use.
+    Run with -Install before the first use, and again when the QEMU release
+    that tools/run-qemu.sh pins has changed.
 
 .EXAMPLE
     .\tools\run-qemu.ps1
-    .\tools\run-qemu.ps1 -Install          # first time; puts QEMU into WSL
+    .\tools\run-qemu.ps1 -Install          # puts the pinned QEMU into WSL
     .\tools\run-qemu.ps1 -Check            # fail if the boot did not finish
     .\tools\run-qemu.ps1 -Seconds 30
     .\tools\run-qemu.ps1 -WaitForGdb       # start halted, wait for a debugger
@@ -24,7 +25,7 @@ param(
     # How long to let it run before stopping it.
     [int]$Seconds = 20,
 
-    # Fetch QEMU and its dependencies into WSL. Needed once.
+    # Fetch the pinned QEMU and its dependencies into WSL.
     [switch]$Install,
 
     # Check the startup log and exit non-zero if the boot did not finish.
