@@ -257,6 +257,43 @@ void test_fresh_credentials_are_tried_even_with_a_guest() {
   TEST_ASSERT_FALSE(policy.should_attempt(200000));
 }
 
+void test_credentials_corrected_during_an_attempt_are_tried_with_a_guest() {
+  // The setup page is open and the password is corrected while the mistyped
+  // one is still being tried. When that attempt fails, it says nothing about
+  // the credentials that replaced it.
+  NetworkPolicy policy = make_policy();
+  policy.set_guest_count(1);
+  policy.set_provisioned(true);
+  policy.on_attempt_started(0);
+
+  policy.set_provisioned(true);
+  policy.on_failed(4000);
+  TEST_ASSERT_FALSE(policy.should_attempt(4999));
+  TEST_ASSERT_TRUE(policy.should_attempt(5000));
+
+  // Once they have been tried and have failed too, it goes quiet.
+  policy.on_attempt_started(5000);
+  policy.on_failed(9000);
+  TEST_ASSERT_FALSE(policy.should_attempt(200000));
+}
+
+void test_credentials_stored_while_connected_are_tried_with_a_guest() {
+  // They wait for the next disconnection, which is no failure of theirs.
+  NetworkPolicy policy = make_policy();
+  policy.set_provisioned(true);
+  policy.on_attempt_started(0);
+  policy.on_connected();
+  policy.set_guest_count(1);
+
+  policy.set_provisioned(true);
+  policy.on_failed(60000);
+  TEST_ASSERT_TRUE(policy.should_attempt(61000));
+
+  policy.on_attempt_started(61000);
+  policy.on_failed(65000);
+  TEST_ASSERT_FALSE(policy.should_attempt(200000));
+}
+
 void test_survives_millisecond_counter_wraparound() {
   NetworkPolicy policy = make_policy();
   policy.set_provisioned(true);
@@ -308,6 +345,8 @@ int main() {
   RUN_TEST(test_a_lost_connection_backs_off_before_retrying);
   RUN_TEST(test_retries_pause_while_a_guest_is_connected);
   RUN_TEST(test_fresh_credentials_are_tried_even_with_a_guest);
+  RUN_TEST(test_credentials_corrected_during_an_attempt_are_tried_with_a_guest);
+  RUN_TEST(test_credentials_stored_while_connected_are_tried_with_a_guest);
   RUN_TEST(test_survives_millisecond_counter_wraparound);
   RUN_TEST(test_failure_count_does_not_wrap);
   return UNITY_END();

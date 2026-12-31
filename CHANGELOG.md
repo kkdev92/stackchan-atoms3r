@@ -23,6 +23,9 @@ for its version and build hash with `device.describe`.
 - A number in a gateway event that does not fit in 64 bits is rejected. It was
   taken for the number it wraps around to, so it could pass for the expected
   sequence number or protocol version
+- Wi-Fi credentials corrected on the setup page while the previous ones are
+  still being tried are used right after that attempt. They were not used until
+  the phone left the setup access point
 
 ## 0.1.1
 
