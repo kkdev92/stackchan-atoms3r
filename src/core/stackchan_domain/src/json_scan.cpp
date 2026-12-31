@@ -1,5 +1,8 @@
 #include "stackchan/domain/json_scan.hpp"
 
+#include <charconv>
+#include <system_error>
+
 namespace stackchan::domain {
 namespace {
 
@@ -625,25 +628,17 @@ bool json_find_integer(std::string_view object, std::string_view key,
     return false;
   }
   // Integers only. The envelope never carries fractions or exponents, so
-  // anything else is a failure rather than something to round.
-  bool negative = false;
-  std::size_t i = 0;
-  if (i < span.size() && span[i] == '-') {
-    negative = true;
-    ++i;
-  }
-  if (i >= span.size()) {
+  // anything left over is a failure rather than something to round. A number
+  // that does not fit is one too: wrapped around, it could pass for the
+  // sequence number or the version that was expected.
+  const char* const first = span.data();
+  const char* const last = first + span.size();
+  std::int64_t value = 0;
+  const auto [stopped, error] = std::from_chars(first, last, value);
+  if (error != std::errc{} || stopped != last) {
     return false;
   }
-  std::int64_t value = 0;
-  for (; i < span.size(); ++i) {
-    const char c = span[i];
-    if (c < '0' || c > '9') {
-      return false;
-    }
-    value = (value * 10) + (c - '0');
-  }
-  out = negative ? -value : value;
+  out = value;
   return true;
 }
 

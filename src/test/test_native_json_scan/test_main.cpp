@@ -114,6 +114,28 @@ void test_floats_are_rejected_as_integers() {
   TEST_ASSERT_FALSE(json_find_integer(R"({"n":1e3})", "n", v));
 }
 
+void test_integers_are_read_up_to_the_limits_of_the_type() {
+  std::int64_t v = 0;
+  TEST_ASSERT_TRUE(json_find_integer(R"({"n":9223372036854775807})", "n", v));
+  TEST_ASSERT_EQUAL_INT64(INT64_MAX, v);
+  TEST_ASSERT_TRUE(json_find_integer(R"({"n":-9223372036854775808})", "n", v));
+  TEST_ASSERT_EQUAL_INT64(INT64_MIN, v);
+}
+
+void test_an_integer_that_does_not_fit_is_rejected() {
+  // Each of these is a small number once its upper bits are lost: the second
+  // group wraps to 0, 1 and -1.
+  for (const char* number :
+       {"9223372036854775808", "-9223372036854775809",
+        "18446744073709551616", "18446744073709551617", "-18446744073709551617",
+        "100000000000000000000000000000000000000001"}) {
+    const std::string json = std::string{R"({"n":)"} + number + "}";
+    std::int64_t v = 7;
+    TEST_ASSERT_FALSE_MESSAGE(json_find_integer(json, "n", v), number);
+    TEST_ASSERT_EQUAL_INT64_MESSAGE(7, v, number);
+  }
+}
+
 void test_type_mismatches_are_rejected() {
   std::int64_t v = 0;
   TEST_ASSERT_FALSE(json_find_integer(R"({"n":"7"})", "n", v));
@@ -322,6 +344,8 @@ int main() {
   RUN_TEST(test_whitespace_between_tokens_is_tolerated);
   RUN_TEST(test_negative_integers_parse);
   RUN_TEST(test_floats_are_rejected_as_integers);
+  RUN_TEST(test_integers_are_read_up_to_the_limits_of_the_type);
+  RUN_TEST(test_an_integer_that_does_not_fit_is_rejected);
   RUN_TEST(test_type_mismatches_are_rejected);
   RUN_TEST(test_checked_object_member_distinguishes_missing_and_invalid);
   RUN_TEST(test_checked_object_member_validates_the_complete_document);

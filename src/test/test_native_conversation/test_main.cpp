@@ -332,6 +332,22 @@ void test_a_malformed_event_is_counted_and_the_stream_continues() {
   TEST_ASSERT_EQUAL(ConversationTurn::Outcome::completed, turn.outcome());
 }
 
+void test_a_number_beyond_64_bits_is_not_the_number_it_wraps_to() {
+  // 2^64 is not sequence 0, and 2^64 + 1 is not protocol version 1.
+  Recorder recorder;
+  ConversationTurn turn{recorder};
+  turn.feed(sse(
+      R"({"v":18446744073709551617,"kind":"event","name":"conversation.finished","payload":{"reason":"completed"}})"));
+  TEST_ASSERT_EQUAL_UINT32(1, turn.dropped_events());
+  TEST_ASSERT_EQUAL(ConversationTurn::Outcome::running, turn.outcome());
+
+  turn.feed(sse(
+      R"({"v":1,"kind":"event","name":"reply.audio","payload":{"seq":18446744073709551616,"rate":16000,"pcm":"AAA=","last":true}})"));
+  TEST_ASSERT_EQUAL(ConversationTurn::Outcome::failed, turn.outcome());
+  TEST_ASSERT_EQUAL_UINT32(1, recorder.log.size());
+  TEST_ASSERT_EQUAL_STRING("fin:3:internal", recorder.log[0].c_str());
+}
+
 void test_error_raised_then_closed_carries_the_reported_code() {
   Recorder recorder;
   ConversationTurn turn{recorder};
@@ -421,6 +437,7 @@ int main() {
   RUN_TEST(test_a_wrong_rate_is_counted_and_skipped);
   RUN_TEST(test_legacy_done_and_unknown_events_are_ignored);
   RUN_TEST(test_a_malformed_event_is_counted_and_the_stream_continues);
+  RUN_TEST(test_a_number_beyond_64_bits_is_not_the_number_it_wraps_to);
   RUN_TEST(test_error_raised_then_closed_carries_the_reported_code);
   RUN_TEST(test_closing_without_finished_is_a_contract_violation);
   RUN_TEST(test_abort_wins_and_later_bytes_are_ignored);

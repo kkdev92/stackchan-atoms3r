@@ -20,6 +20,9 @@ for its version and build hash with `device.describe`.
 - A sentence is spoken with its own expression. One that did not end in any of
   `。！？!?`, such as an English sentence ending in a period, was spoken with the
   expression of the sentence before it
+- A number in a gateway event that does not fit in 64 bits is rejected. It was
+  taken for the number it wraps around to, so it could pass for the expected
+  sequence number or protocol version
 
 ## 0.1.1
 
