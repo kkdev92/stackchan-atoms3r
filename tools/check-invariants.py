@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The checks that cost a second and would otherwise cost several minutes.
 
-Two invariants, and one fact that has to agree in more than one file.
+Two invariants, and two facts that have to agree in more than one file.
 
 Seven invariants hold this design together (see
 docs/architecture/design-principles.md). Three of them are meant to be
@@ -29,6 +29,10 @@ A release tag is the same kind of copy, and the one people start from, because
 this repository distributes source rather than firmware images. Pass --tag to
 check it. CI does that on a tag push, which is the only moment the tag exists
 to be checked.
+
+The PlatformIO Core that the documents tell a reader to install is another. It
+is checked against tools/requirements-ci.in, which chooses the one CI builds
+with.
 
 Run it directly, or as part of tools/check.ps1 or CI.
 
@@ -249,6 +253,36 @@ def check_the_tag_agrees(tag, version):
              % (tag, version, expected))
 
 
+def check_the_build_tool_agrees():
+    """The PlatformIO Core a reader is told to install must be the one CI uses.
+
+    CI builds every environment with that version, so it is the one this tree is
+    known to build with.
+    """
+    pins = os.path.join(ROOT, "tools", "requirements-ci.in")
+    with open(pins, encoding="utf-8") as handle:
+        found = re.search(r"^platformio==(\S+)$", handle.read(), re.M)
+    if not found:
+        fail(0, pins, "platformio is not pinned, so nothing chooses the version "
+                      "the documents should name.")
+        return
+    version = found.group(1)
+    for relative in ("README.md", "PROJECT_GUIDE.md", "docs/setup.md",
+                     "docs/operations/windows-on-arm-setup.md"):
+        path = os.path.join(ROOT, relative)
+        with open(path, encoding="utf-8") as handle:
+            seen = re.findall(r"(?:PlatformIO Core |platformio==)(\d+(?:\.\d+)+)",
+                              handle.read())
+        if not seen:
+            fail(0, path, "no PlatformIO Core version is stated, so it cannot be "
+                          "checked against tools/requirements-ci.in (%s)." % version)
+        for other in sorted(set(seen)):
+            if other != version:
+                fail(0, path, "PlatformIO Core %s is named; CI builds with %s, "
+                              "which tools/requirements-ci.in chooses."
+                              % (other, version))
+
+
 def check_the_mechanism_is_still_there():
     """Invariant 1 holds because the host build cannot see anything else."""
     path = os.path.join(ROOT, "platformio.ini")
@@ -275,6 +309,7 @@ def main():
     check_no_esp_idf_in_core()
     check_dependencies_point_downward()
     check_the_mechanism_is_still_there()
+    check_the_build_tool_agrees()
 
     # Read the authority once, so a missing PROJECT_VER is reported once
     # rather than once per copy that cannot be compared against it.
@@ -286,9 +321,9 @@ def main():
 
     if not failures:
         if arguments.tag is None:
-            print("invariants 1 and 2 hold, and the version agrees everywhere")
+            print("invariants 1 and 2 hold, and the versions agree everywhere")
         else:
-            print("invariants 1 and 2 hold, and the version agrees everywhere, "
+            print("invariants 1 and 2 hold, and the versions agree everywhere, "
                   "including the tag %s" % arguments.tag)
         return 0
 
