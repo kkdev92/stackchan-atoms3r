@@ -50,8 +50,8 @@ class Presenter {
   Presenter& operator=(Presenter&&) = delete;
   ~Presenter() = default;
 
-  // The first screen. Setup instructions if there are no credentials, the
-  // face otherwise.
+  // The first screen: the resting one. Setup instructions if there are no
+  // credentials, the face otherwise, as domain::resting_screen decides.
   void boot_screen();
 
   // React to a press.
@@ -63,6 +63,7 @@ class Presenter {
   void tick(std::uint32_t now_ms);
 
  private:
+  void show_resting_screen();
   void show_face();
   void show_notice(std::string_view text, std::uint32_t now_ms, std::uint32_t for_ms);
   void show_pairing();

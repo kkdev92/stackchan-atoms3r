@@ -7,6 +7,7 @@
 #include "stackchan/conversation/gateway_client.hpp"
 #include "stackchan/conversation/task.hpp"
 #include "stackchan/domain/json_writer.hpp"
+#include "stackchan/domain/resting_screen.hpp"
 #include "stackchan/identity/device.hpp"
 #include "stackchan/net/wifi.hpp"
 #include "stackchan/probe/hardware.hpp"
@@ -22,17 +23,13 @@ constexpr char kTag[] = "ui";
 constexpr std::uint32_t kNoticeMs = 7000;
 constexpr std::uint32_t kGuideMs = 6000;
 
+[[nodiscard]] domain::RestingScreen resting_screen() {
+  return domain::resting_screen(net::has_credentials(), net::status().access_point_up);
+}
+
 }  // namespace
 
-void Presenter::boot_screen() {
-  if (!net::has_credentials() && net::status().access_point_up) {
-    // Without credentials, show the setup screen rather than the face so the
-    // connection details are available.
-    show_pairing();
-  } else {
-    show_face();
-  }
-}
+void Presenter::boot_screen() { show_resting_screen(); }
 
 void Presenter::handle(const domain::Gesture& gesture, std::uint32_t now_ms) {
   switch (gesture.kind) {
@@ -60,7 +57,7 @@ void Presenter::tick(std::uint32_t now_ms) {
   // correct across the counter wrapping.
   if (notice_shown_ &&
       static_cast<std::int32_t>(now_ms - notice_until_ms_) >= 0) {
-    show_face();
+    show_resting_screen();
   }
 
   // When a conversation ends, return from the per-sentence expression to
@@ -97,6 +94,14 @@ void Presenter::tick(std::uint32_t now_ms) {
 
 // ------------------------------------------------------------- the screens
 
+void Presenter::show_resting_screen() {
+  if (resting_screen() == domain::RestingScreen::setup) {
+    show_pairing();
+  } else {
+    show_face();
+  }
+}
+
 void Presenter::show_face() {
   notice_shown_ = false;
   deps_.face->show(deps_.state->expression);
@@ -110,6 +115,8 @@ void Presenter::show_notice(std::string_view text, std::uint32_t now_ms,
 }
 
 void Presenter::show_pairing() {
+  // A notice that was on the screen is gone, and its deadline with it.
+  notice_shown_ = false;
   deps_.face->show_pairing(net::status().ap_ssid, net::status().ap_password,
                            "192.168.4.1");
 
@@ -183,8 +190,11 @@ void Presenter::on_single_click(std::uint32_t now_ms) {
   const auto& net_status = net::status();
   if (!deps_.state->network_connected && net_status.access_point_up) {
     show_pairing();
-    notice_shown_ = true;
-    notice_until_ms_ = now_ms + kGuideMs;
+    // For a while only, unless it is what the screen shows anyway.
+    if (resting_screen() != domain::RestingScreen::setup) {
+      notice_shown_ = true;
+      notice_until_ms_ = now_ms + kGuideMs;
+    }
   } else if (!deps_.state->network_connected) {
     show_notice("NO WIFI", now_ms, kNoticeMs);
   } else if (!deps_.state->gateway_configured) {
