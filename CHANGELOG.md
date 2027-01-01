@@ -26,6 +26,10 @@ for its version and build hash with `device.describe`.
 - Wi-Fi credentials corrected on the setup page while the previous ones are
   still being tried are used right after that attempt. They were not used until
   the phone left the setup access point
+- The setup access point has a name of its own: `STACKCHAN-` and the last six
+  digits of the device ID. It was named after the part of the MAC address that
+  stands for the manufacturer, which two units can have in common, so the name
+  of every unit changes
 
 ## 0.1.1
 

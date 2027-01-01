@@ -1,5 +1,6 @@
 #include "stackchan/net/wifi.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -17,6 +18,8 @@
 #include "freertos/task.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+
+#include "stackchan/domain/access_point_name.hpp"
 
 namespace stackchan::net {
 namespace {
@@ -71,19 +74,16 @@ void make_ap_password(char* out, std::size_t size) {
   out[size - 1] = 0;
 }
 
-// Build the access point name from the chip's MAC address, so that two
-// units in the same room do not present the same SSID.
-void build_ap_ssid(char* out, std::size_t size) {
+// Name the access point after the chip's MAC address, the one the device id
+// is taken from.
+void build_ap_ssid() {
   std::array<std::uint8_t, 6> mac{};
   if (esp_read_mac(mac.data(), ESP_MAC_WIFI_STA) != ESP_OK) {
     mac.fill(0);
   }
-  const std::uint32_t id = (static_cast<std::uint32_t>(mac[2]) << 16) |
-                           (static_cast<std::uint32_t>(mac[1]) << 8) |
-                           static_cast<std::uint32_t>(mac[0]);
-  // %X rather than a variable-width conversion, so the name is always the
-  // same length.
-  std::snprintf(out, size, "STACKCHAN-%X", static_cast<unsigned>(id));
+  const auto name = domain::access_point_name(mac);
+  static_assert(sizeof(g_status.ap_ssid) >= domain::kAccessPointNameBytes);
+  std::copy(name.begin(), name.end(), g_status.ap_ssid);
 }
 
 // Read the credentials from NVS into the caller's buffers.
@@ -155,7 +155,7 @@ void on_wifi_event(void*, esp_event_base_t base, std::int32_t id, void* data) {
 // start, the access point interface never comes up in a usable state, and
 // nothing is broadcast at all.
 [[nodiscard]] bool configure_access_point() {
-  build_ap_ssid(g_status.ap_ssid, sizeof(g_status.ap_ssid));
+  build_ap_ssid();
 
   wifi_config_t config = {};
   const std::size_t length = std::strlen(g_status.ap_ssid);
@@ -365,7 +365,7 @@ bool begin() {
   // calibration. Finish booting without it: the HTTP server runs on the IP
   // stack and still comes up.
   ESP_LOGW(kTag, "wifi disabled in the emulator");
-  build_ap_ssid(g_status.ap_ssid, sizeof(g_status.ap_ssid));
+  build_ap_ssid();
   g_started = true;
   return true;
 #endif

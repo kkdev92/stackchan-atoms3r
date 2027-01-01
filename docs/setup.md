@@ -60,8 +60,9 @@ Wi-Fi credentials, the API token, and the gateway URL are stored in NVS.
 ### Wi-Fi
 
 When no credentials are stored, the device creates a WPA2 setup access point
-named `STACKCHAN-...`. Its password is shown on the display. Connect a computer
-to that network; the setup API is normally available at `http://192.168.4.1`.
+named `STACKCHAN-` and the last six digits of its device ID. The name and the
+password are shown on the display. Connect a computer to that network; the setup
+API is normally available at `http://192.168.4.1`.
 
 List the networks found before the setup access point started:
 
