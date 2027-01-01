@@ -12,7 +12,7 @@
 // Where things are kept
 // ---------------------
 //   credentials   NVS namespace "wifi", keys "ssid" and "pass"
-//   AP name       "STACKCHAN-" followed by six hex digits derived from the
+//   AP name       "STACKCHAN-" followed by the last six hex digits of the
 //                 chip's MAC address, so two units nearby are
 //                 distinguishable
 //   mode          station mode is used with stored credentials; station and
