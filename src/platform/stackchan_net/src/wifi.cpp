@@ -109,6 +109,12 @@ void on_wifi_event(void*, esp_event_base_t base, std::int32_t id, void* data) {
     g_scan_done.store(true, std::memory_order_release);
     return;
   }
+  if (base == WIFI_EVENT && (id == WIFI_EVENT_AP_START || id == WIFI_EVENT_AP_STOP)) {
+    // Nobody is on an access point that has just started or stopped. A count
+    // left over from before would hold reconnection back for good.
+    g_ap_guests.store(0, std::memory_order_release);
+    return;
+  }
   if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
     g_ap_guests.fetch_add(1, std::memory_order_acq_rel);
     ESP_LOGI(kTag, "a guest joined the access point");
@@ -218,6 +224,20 @@ void on_wifi_event(void*, esp_event_base_t base, std::int32_t id, void* data) {
   // a serial fallback only when no display is available.
   ESP_LOGI(kTag, "access point up: %s (wpa2)", g_status.ap_ssid);
   return true;
+}
+
+// Take the access point down and keep the station as it is.
+//
+// The status changes first, because the setup routes go by it: they refuse
+// from that moment on, whatever becomes of the radio.
+void stop_access_point() {
+  g_status.access_point_up = false;
+  const esp_err_t err = esp_wifi_set_mode(WIFI_MODE_STA);
+  if (err != ESP_OK) {
+    ESP_LOGW(kTag, "could not close the access point: %s", esp_err_to_name(err));
+    return;
+  }
+  ESP_LOGI(kTag, "access point closed");
 }
 
 void try_connect(std::uint32_t now_ms) {
@@ -400,8 +420,8 @@ bool begin() {
     scan_before_access_point();
   }
 
-  // Station and access point run together, so the device can be
-  // reconfigured while it is connected.
+  // Station and access point run together, so that credentials can be tried
+  // while whoever entered them is still on the setup page.
   //
   // Set mode, then access-point configuration, then start. Configuration is
   // accepted only after the mode includes an access point, and its SSID must
@@ -479,6 +499,9 @@ void tick(std::uint32_t now_ms) {
 
   if (g_policy.should_open_access_point() && !g_status.access_point_up) {
     (void)start_access_point();
+  }
+  if (g_policy.should_close_access_point() && g_status.access_point_up) {
+    stop_access_point();
   }
 
   g_status.phase = g_policy.phase();

@@ -71,16 +71,25 @@ namespace detail {
   return direction.begin_playback() == AudioTransition::proceed;
 }
 
-// ProvisioningScope: only requests arriving on the access point pass.
+// ProvisioningScope: only somebody on the access point passes.
 [[nodiscard]] inline bool scope_ok() {
   using domain::Ipv4;
-  const Ipv4 ap = Ipv4::of(192, 168, 4, 1);
-  const bool allow = domain::provisioning_allowed(true, ap, ap);
-  const bool deny_sta =
-      domain::provisioning_allowed(true, ap, Ipv4::of(192, 168, 1, 7));
-  const bool deny_unknown = domain::provisioning_allowed(true, ap, std::nullopt);
-  const bool deny_down = domain::provisioning_allowed(false, ap, ap);
-  return allow && !deny_sta && !deny_unknown && !deny_down;
+  using domain::provisioning_allowed;
+  using domain::RequestOrigin;
+  const Ipv4 address = Ipv4::of(192, 168, 4, 1);
+  const Ipv4 netmask = Ipv4::of(255, 255, 255, 0);
+  const Ipv4 guest = Ipv4::of(192, 168, 4, 2);
+  const Ipv4 station = Ipv4::of(192, 168, 1, 7);
+  const Ipv4 neighbor = Ipv4::of(192, 168, 1, 50);
+  const domain::AccessPoint up{true, address, netmask};
+  const domain::AccessPoint down{false, address, netmask};
+
+  const bool allow = provisioning_allowed(up, RequestOrigin{address, guest});
+  const bool sta = provisioning_allowed(up, RequestOrigin{station, neighbor});
+  const bool routed = provisioning_allowed(up, RequestOrigin{address, neighbor});
+  const bool unknown = provisioning_allowed(up, RequestOrigin{});
+  const bool closed = provisioning_allowed(down, RequestOrigin{address, guest});
+  return allow && !sta && !routed && !unknown && !closed;
 }
 
 // PlaybackStager: nothing is played until a whole sentence is ready, and
