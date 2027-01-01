@@ -29,6 +29,13 @@ for its version and build hash with `device.describe`.
 - A number in a gateway event that does not fit in 64 bits is rejected. It was
   taken for the number it wraps around to, so it could pass for the expected
   sequence number or protocol version
+- A conversation ends after three minutes, even if data is still arriving. A
+  gateway that got stuck and went on sending keep-alives left the device
+  thinking until somebody cancelled the conversation. A reply that takes longer
+  than that to speak is cut off after the sentence being spoken
+- Cancelling a conversation while its recording is being sent takes effect at
+  once. The rest of the recording went out first, which could take half a minute
+  on a slow network
 - Wi-Fi credentials corrected on the setup page while the previous ones are
   still being tried are used right after that attempt. They were not used until
   the phone left the setup access point

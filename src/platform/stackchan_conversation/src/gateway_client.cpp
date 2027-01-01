@@ -1,5 +1,6 @@
 #include "stackchan/conversation/gateway_client.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -9,6 +10,7 @@
 #include "esp_timer.h"
 #include "nvs.h"
 
+#include "stackchan/app/conversation_deadline.hpp"
 #include "stackchan/domain/json_writer.hpp"
 #include "stackchan/domain/wav.hpp"
 #include "stackchan/identity/device.hpp"
@@ -22,12 +24,13 @@ constexpr char kTag[] = "gateway";
 constexpr char kNvsNamespace[] = "gateway";
 constexpr char kKeyUrl[] = "url";
 
-// The deadlines from the contract.
-constexpr std::uint32_t kFirstEventDeadlineMs = 10000;
-constexpr std::uint32_t kIdleDeadlineMs = 30000;
-
 // How long one read waits. Cancellation takes effect at this granularity.
 constexpr int kReadTimeoutMs = 1000;
+
+// How much of the recording goes into one write, about an eighth of a second
+// of it. A write returns when all of that is sent, or when the connection takes
+// too little for a second. The whole recording in one could not be cancelled.
+constexpr std::size_t kSendSliceBytes = 4096;
 
 // Where a text request body is assembled: the utterance limit, plus room
 // for escaping to expand it, plus the envelope.
@@ -37,6 +40,26 @@ std::array<char, kMaxUrlLength + 1> g_url{};
 
 [[nodiscard]] std::uint32_t now_ms() {
   return static_cast<std::uint32_t>(esp_timer_get_time() / 1000);
+}
+
+void log_limit(app::ConversationDeadline::Limit limit) {
+  using Deadline = app::ConversationDeadline;
+  switch (limit) {
+    case Deadline::Limit::none:
+      break;
+    case Deadline::Limit::headers:
+      ESP_LOGW(kTag, "no response headers within %ums",
+               static_cast<unsigned>(Deadline::kHeadersMs));
+      break;
+    case Deadline::Limit::silence:
+      ESP_LOGW(kTag, "stream went quiet for %ums",
+               static_cast<unsigned>(Deadline::kSilenceMs));
+      break;
+    case Deadline::Limit::whole:
+      ESP_LOGW(kTag, "conversation not finished after %ums",
+               static_cast<unsigned>(Deadline::kWholeMs));
+      break;
+  }
 }
 
 // Copy a string_view into the null-terminated form the HTTP client wants.
@@ -109,6 +132,27 @@ bool converse(const ConverseRequest& request, app::ConversationTurn& turn,
     turn.abort(domain::ErrorCode::unavailable);
     return false;
   }
+
+  // Whether the conversation stops here: it has come to its end, somebody
+  // cancelled it, or it has taken too long. Every loop below asks on each
+  // pass, also while data keeps coming.
+  app::ConversationDeadline deadline{now_ms()};
+  const auto should_stop = [&]() {
+    if (turn.outcome() != app::ConversationTurn::Outcome::running) {
+      return true;
+    }
+    if (token.cancelled()) {
+      turn.abort(domain::ErrorCode::cancelled);
+      return true;
+    }
+    const auto limit = deadline.exceeded(now_ms());
+    if (limit == app::ConversationDeadline::Limit::none) {
+      return false;
+    }
+    log_limit(limit);
+    turn.abort(domain::ErrorCode::timeout);
+    return true;
+  };
 
   // Build {gateway_url}/v1/converse.
   std::array<char, kMaxUrlLength + 16> url{};
@@ -196,15 +240,11 @@ bool converse(const ConverseRequest& request, app::ConversationTurn& turn,
         break;
       }
 
-      // The PCM goes out in chunks, since one write may not take all of it.
       std::size_t sent = 0;
-      while (sent < request.pcm_bytes) {
-        if (token.cancelled()) {
-          break;
-        }
+      while (sent < request.pcm_bytes && !should_stop()) {
         const int wrote = esp_http_client_write(
             client, reinterpret_cast<const char*>(request.pcm) + sent,
-            static_cast<int>(request.pcm_bytes - sent));
+            static_cast<int>(std::min(request.pcm_bytes - sent, kSendSliceBytes)));
         if (wrote <= 0) {
           write_failed = true;
           break;
@@ -213,8 +253,7 @@ bool converse(const ConverseRequest& request, app::ConversationTurn& turn,
       }
     }
 
-    if (token.cancelled()) {
-      turn.abort(domain::ErrorCode::cancelled);
+    if (should_stop()) {
       break;
     }
     if (write_failed) {
@@ -222,27 +261,13 @@ bool converse(const ConverseRequest& request, app::ConversationTurn& turn,
       break;
     }
 
-    // Wait for the response headers, within the first-event deadline.
-    // Each timeout returns EAGAIN, which is the opportunity to notice a
-    // cancellation.
-    const std::uint32_t started = now_ms();
+    // Wait for the response headers. Each timeout returns EAGAIN, which is
+    // the opportunity to look at the limits.
+    deadline.request_sent(now_ms());
     std::int64_t fetched = -ESP_ERR_HTTP_EAGAIN;
-    while (true) {
+    do {
       fetched = esp_http_client_fetch_headers(client);
-      if (fetched != -ESP_ERR_HTTP_EAGAIN) {
-        break;
-      }
-      if (token.cancelled()) {
-        turn.abort(domain::ErrorCode::cancelled);
-        break;
-      }
-      if (now_ms() - started >= kFirstEventDeadlineMs) {
-        ESP_LOGW(kTag, "no response headers within %ums",
-                 static_cast<unsigned>(kFirstEventDeadlineMs));
-        turn.abort(domain::ErrorCode::timeout);
-        break;
-      }
-    }
+    } while (fetched == -ESP_ERR_HTTP_EAGAIN && !should_stop());
     if (turn.outcome() != app::ConversationTurn::Outcome::running) {
       break;
     }
@@ -262,31 +287,22 @@ bool converse(const ConverseRequest& request, app::ConversationTurn& turn,
 
     // The body is an event stream. Blocks go straight to core, split
     // however they arrive.
+    //
+    // Feeding a block can take as long as it takes to speak a sentence. A
+    // limit that passes meanwhile takes effect after that sentence.
     std::array<char, 1024> chunk{};
-    std::uint32_t last_data = now_ms();
+    deadline.data_received(now_ms());
     bool closed = false;
-    while (turn.outcome() == app::ConversationTurn::Outcome::running) {
-      if (token.cancelled()) {
-        turn.abort(domain::ErrorCode::cancelled);
-        break;
-      }
+    while (!should_stop()) {
       const int got =
           esp_http_client_read(client, chunk.data(), static_cast<int>(chunk.size()));
       if (got > 0) {
-        last_data = now_ms();
+        deadline.data_received(now_ms());
         turn.feed(std::string_view{chunk.data(), static_cast<std::size_t>(got)});
         continue;
       }
       if (got == -ESP_ERR_HTTP_EAGAIN) {
-        // Nothing available yet. Keep waiting, watching only the
-        // between-events deadline.
-        if (now_ms() - last_data >= kIdleDeadlineMs) {
-          ESP_LOGW(kTag, "stream went quiet for %ums",
-                   static_cast<unsigned>(kIdleDeadlineMs));
-          turn.abort(domain::ErrorCode::timeout);
-          break;
-        }
-        continue;
+        continue;  // nothing available yet
       }
       if (got == 0) {
         // The other end closed. If a completion event arrived, that is a
