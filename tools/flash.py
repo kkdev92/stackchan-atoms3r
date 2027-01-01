@@ -7,7 +7,7 @@ separately.
 
 The first-created access token may be printed before capture starts. To
 retrieve the current token, open a monitor and hold the device button for
-about half a second while the device is idle.
+at least one second while the device is idle.
 
 Usage
 -----
@@ -163,7 +163,7 @@ def report(lines):
     if "access token" not in text:
         # The line is normally absent, because the boot that creates the token
         # is the one esptool triggers when it finishes writing.
-        print("\n  To read the access token, hold the button for half a second "
+        print("\n  To read the access token, hold the button for at least one second "
               "with a monitor open.")
 
     print("\n=== boot check %s ===" % ("passed" if status == 0 else "FAILED"))
