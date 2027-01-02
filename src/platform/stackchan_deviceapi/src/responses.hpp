@@ -16,7 +16,7 @@ namespace stackchan::deviceapi {
 // there is no reason to open this to arbitrary pages.
 esp_err_t send_json(httpd_req_t* request, std::string_view body);
 
-// Refuse a configuration route that arrived on the wrong interface.
+// Refuse a configuration request that is not from the setup access point.
 esp_err_t send_forbidden(httpd_req_t* request);
 
 // Report a transport-level failure as a proper envelope.

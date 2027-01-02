@@ -134,9 +134,46 @@ void test_connecting_closes_the_access_point() {
   policy.on_failed(1000);
   policy.on_failed(3000);
   TEST_ASSERT_TRUE(policy.should_open_access_point());
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
 
   policy.on_connected();
   TEST_ASSERT_FALSE(policy.should_open_access_point());
+  TEST_ASSERT_TRUE(policy.should_close_access_point());
+}
+
+void test_stored_credentials_do_not_close_the_access_point_until_they_work() {
+  // Whoever entered them is still on it, and a typo has to be corrected there.
+  NetworkPolicy policy = make_policy();
+  policy.set_guest_count(1);
+  policy.set_provisioned(true);
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
+  policy.on_attempt_started(0);
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
+  policy.on_failed(3000);
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
+
+  // The corrected ones.
+  policy.set_provisioned(true);
+  policy.on_attempt_started(4000);
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
+  policy.on_connected();
+  TEST_ASSERT_TRUE(policy.should_close_access_point());
+}
+
+void test_a_lost_connection_opens_the_access_point_again() {
+  NetworkPolicy policy = make_policy();
+  policy.set_provisioned(true);
+  policy.on_attempt_started(0);
+  policy.on_connected();
+  TEST_ASSERT_TRUE(policy.should_close_access_point());
+
+  policy.on_failed(10000);
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
+  TEST_ASSERT_FALSE(policy.should_open_access_point());
+  policy.on_failed(11000);
+  policy.on_failed(13000);
+  TEST_ASSERT_TRUE(policy.should_open_access_point());
+  TEST_ASSERT_FALSE(policy.should_close_access_point());
 }
 
 void test_losing_the_credentials_returns_to_unprovisioned() {
@@ -337,6 +374,8 @@ int main() {
   RUN_TEST(test_connecting_resets_the_wait);
   RUN_TEST(test_the_access_point_opens_after_enough_failures);
   RUN_TEST(test_connecting_closes_the_access_point);
+  RUN_TEST(test_stored_credentials_do_not_close_the_access_point_until_they_work);
+  RUN_TEST(test_a_lost_connection_opens_the_access_point_again);
   RUN_TEST(test_losing_the_credentials_returns_to_unprovisioned);
   RUN_TEST(test_failures_are_ignored_without_credentials);
   RUN_TEST(test_reprovisioning_during_backoff_allows_an_immediate_attempt);

@@ -5,8 +5,8 @@
 // The three configuration routes: GET /, GET /scan and POST /save.
 //
 // One responsibility between them: all three sit behind the same gate and
-// open and close for the same reason — a request that arrived on the access
-// point's interface. They accept and return minimal JSON.
+// open and close for the same reason — a request from somebody on the setup
+// access point. They accept and return minimal JSON.
 
 namespace stackchan::deviceapi {
 

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-// Which route may configure the device.
+// Which requests may configure the device.
 //
 // The problem
 // -----------
@@ -17,8 +17,21 @@
 // passphrase off the device's own screen may configure it. Physical sight
 // of the display is the credential. So the rule is:
 //
-//   **Accept configuration only from requests that arrived on the access
-//   point's own interface.**
+//   **Accept configuration only from somebody who is on the setup access
+//   point.**
+//
+// How to tell
+// -----------
+// A socket does not say which interface a request came in through, only the
+// two addresses of the connection. The IP stack accepts a packet for the
+// access point's address on every interface, so that address by itself does
+// not prove that the sender is on the access point.
+//
+// A machine on the LAN does not get through even so. ESP-IDF sends the answer
+// out of the interface that owns the address, where that machine never sees
+// it, and the connection does not come about. But that is a detail of the
+// routing underneath, and a rule about security should not depend on one. So
+// the sender's address has to be in the access point's network as well.
 //
 // Why this lives in core
 // ----------------------
@@ -30,7 +43,7 @@
 //
 // When in doubt, refuse
 // ---------------------
-// A request whose arrival interface cannot be determined is rejected.
+// A request with an address that cannot be determined is rejected.
 // Configuration is needed for a few minutes at setup; refusing wrongly
 // costs a retry, while accepting wrongly hands over the network.
 
@@ -54,20 +67,28 @@ struct Ipv4 {
   }
 };
 
-// Whether a configuration request may be accepted.
+// The setup access point, at the moment of the request.
 //
-//   access_point_up       whether the access point is currently broadcasting
-//   access_point_address  the address of the access point's own interface.
-//                         The platform looks this up each time rather than
-//                         assuming 192.168.4.1, so the rule stays correct
-//                         if that default is ever changed
-//   request_local_address the interface the request arrived on. Pass
-//                         nullopt if it could not be determined
+// The platform looks the addresses up each time rather than assuming
+// 192.168.4.1, so the rule stays correct if that default is ever changed.
+struct AccessPoint {
+  bool up = false;  // whether it is broadcasting
+  Ipv4 address{};
+  Ipv4 netmask{};  // which addresses are in its network
+};
+
+// The two ends of the connection a request came in on. One that could not be
+// determined is nullopt.
+struct RequestOrigin {
+  std::optional<Ipv4> local;  // the address of this device it was sent to
+  std::optional<Ipv4> peer;   // the address it was sent from
+};
+
+// Whether a configuration request may be accepted.
 //
 // Everything is refused while the access point is down, which keeps "can be
 // configured" and "is showing a passphrase on screen" the same state.
-[[nodiscard]] bool provisioning_allowed(
-    bool access_point_up, const Ipv4& access_point_address,
-    const std::optional<Ipv4>& request_local_address) noexcept;
+[[nodiscard]] bool provisioning_allowed(const AccessPoint& access_point,
+                                        const RequestOrigin& request) noexcept;
 
 }  // namespace stackchan::domain

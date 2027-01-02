@@ -97,6 +97,17 @@ class NetworkPolicy {
   // cannot connect is never left with no way to configure it.
   [[nodiscard]] bool should_open_access_point() const noexcept;
 
+  // Whether an access point that is up should come down.
+  //
+  // Only once connected, which is later than when it stops being needed.
+  // Credentials that were just stored have not been tried yet, and whoever
+  // entered them is still on the access point and may have to correct them.
+  //
+  // It does not stay up for the sake of a later change. From then on the
+  // device is reachable over the network it joined, and the setup page is not
+  // meant for everybody there.
+  [[nodiscard]] bool should_close_access_point() const noexcept;
+
  private:
   std::uint32_t first_backoff_ms_;
   std::uint32_t max_backoff_ms_;

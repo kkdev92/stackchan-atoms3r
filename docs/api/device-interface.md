@@ -306,7 +306,10 @@ interface is active.
 
 ## 4. Provisioning routes
 
-Provisioning routes are accepted only over the setup access point.
+Provisioning routes are accepted only over the setup access point: a request has
+to be sent to its address, from an address in its network. The access point
+closes once the device is connected, and opens again after repeated connection
+failures.
 
 ### `GET /`
 
@@ -324,7 +327,8 @@ access point started:
 ]
 ```
 
-The list may be empty. Hidden networks are not included.
+The list may be empty. Hidden networks are not included. When the access point
+opens again, the list can still be the one from the first time.
 
 ### `POST /save`
 
@@ -359,6 +363,10 @@ credentials.
   "ip": ""
 }
 ```
+
+`ip` is the address of the device on the network it has joined, and is empty
+until there is one. The setup access point closes at that point, so use the
+display to find the address: press the button three times.
 
 ## 5. Device-to-gateway conversation
 

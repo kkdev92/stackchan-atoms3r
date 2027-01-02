@@ -5,7 +5,7 @@
 
 // GET /info — a small window onto the device's identity.
 //
-// Only served on the configuration interface. The device id and address do
+// Only served on the setup access point. The device id and address do
 // not need to be readable by an arbitrary web page.
 
 namespace stackchan::deviceapi {

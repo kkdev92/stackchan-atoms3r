@@ -12,6 +12,12 @@ for its version and build hash with `device.describe`.
 
 ## Unreleased
 
+### Changed
+
+- The setup access point closes once the device is connected, and opens again
+  after repeated connection failures. It used to stay up until the next restart
+- The password of the setup access point has ten characters instead of eight
+
 ### Fixed
 
 - Cancelling a conversation, or engaging the emergency stop, ends the speech in

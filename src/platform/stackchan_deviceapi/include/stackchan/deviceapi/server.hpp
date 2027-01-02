@@ -12,10 +12,10 @@
 //
 // Two things this layer is nonetheless responsible for
 // ----------------------------------------------------
-// The configuration routes are restricted to requests that arrived on the
-// access point's own interface, which is a fact only obtainable from the
-// socket. IPv6 is enabled, so the server listens on AF_INET6 and an IPv4
-// connection appears as a v4-mapped address.
+// The configuration routes are restricted to somebody on the setup access
+// point, and the addresses that tell are only obtainable from the socket.
+// IPv6 is enabled, so the server listens on AF_INET6 and an IPv4 connection
+// appears as a v4-mapped address.
 //
 // No Access-Control-Allow-Origin is sent. Requests are authorised, and
 // there is no reason to let an arbitrary web page read anything here.

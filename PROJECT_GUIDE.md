@@ -305,14 +305,15 @@ in serial diagnostics, so do not include credentials or other secrets in it.
 
 ## Wi-Fi provisioning
 
-When credentials are absent, the device creates a WPA2 setup access point. Its
-per-boot password is shown on the display. The firmware does not log that
-password when a display is available.
+When credentials are absent, or repeated connection attempts fail, the device
+creates a WPA2 setup access point. Its per-boot password is shown on the
+display. The firmware does not log that password when a display is available.
 
-The provisioning routes are restricted to requests received through the setup
-access point. Submitted SSIDs and passwords are stored in NVS and are not
-written to normal logs. Once started, the setup access point remains active
-until the device restarts, including after a station connection succeeds.
+The provisioning routes are restricted to requests that were sent to the address
+of the setup access point, from an address in its network. Submitted SSIDs and
+passwords are stored in NVS and are not written to normal logs. The setup access
+point closes when a station connection succeeds, and opens again after repeated
+connection failures.
 
 ## Physical access
 

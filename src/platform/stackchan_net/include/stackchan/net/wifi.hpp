@@ -16,7 +16,8 @@
 //                 chip's MAC address, so two units nearby are
 //                 distinguishable
 //   mode          station mode is used with stored credentials; station and
-//                 access-point mode run together during setup or recovery
+//                 access-point mode run together during setup or recovery,
+//                 until the device is connected
 //
 // Reconnection backs off rather than retrying at a fixed rate; the schedule
 // itself is decided by domain::NetworkPolicy, which is tested on the host.
@@ -33,7 +34,12 @@ struct Status {
   char ap_ssid[24] = {};
   // The access point's passphrase, generated for each boot and shown on the
   // display. The UI provides a serial fallback when no display is available.
-  char ap_password[9] = {};
+  //
+  // Ten characters, each one of 32. What is recorded of the setup can be
+  // searched for the passphrase later, and it carries the password of the
+  // network being joined. Ten is also what the display fits on a line at the
+  // size it is shown in.
+  char ap_password[11] = {};
   std::uint8_t consecutive_failures = 0;
 };
 
@@ -41,9 +47,8 @@ struct Status {
 // they are available. Connection proceeds asynchronously.
 [[nodiscard]] bool begin();
 
-// Call periodically. Handles reconnection and starts the setup access point
-// after repeated failures. Once started, the access point remains active until
-// restart.
+// Call periodically. Handles reconnection, starts the setup access point
+// after repeated failures, and closes it once the device is connected.
 void tick(std::uint32_t now_ms);
 
 [[nodiscard]] const Status& status();

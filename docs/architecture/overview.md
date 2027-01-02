@@ -145,11 +145,12 @@ The gateway client uses:
 
 The network policy attempts to use credentials stored in NVS. If credentials
 are absent, or repeated connection attempts fail, it starts a WPA2 setup
-access point.
+access point. It closes the access point once the device is connected.
 
 Before opening that access point, the firmware performs a bounded network scan
-and caches up to 20 results. Provisioning requests are accepted only when the
-request arrived through the setup access point.
+and caches up to 20 results. A provisioning request is accepted only when it was
+sent to the address of the setup access point, from an address in the network of
+that access point.
 
 Saving credentials is asynchronous: `POST /save` stores them, and a later
 network tick begins the station connection.

@@ -121,4 +121,8 @@ bool NetworkPolicy::should_open_access_point() const noexcept {
   return failures_ >= ap_after_failures_;
 }
 
+bool NetworkPolicy::should_close_access_point() const noexcept {
+  return phase_ == NetworkPhase::connected;
+}
+
 }  // namespace stackchan::domain

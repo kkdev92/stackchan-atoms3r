@@ -92,11 +92,20 @@ python -c 'import getpass,json; print(json.dumps({"ssid":input(),"pass":getpass.
 
 Enter the network name first, then the password when prompted.
 
-The device stores the credentials and starts connecting asynchronously. The
-setup routes (`/`, `/scan`, `/save`, and `/info`) accept requests only through
-the setup access point. Once started, that access point remains available until
-the device restarts. On a later boot with usable stored credentials, it stays
+The device stores the credentials and starts connecting asynchronously. Once it
+is connected, the setup access point closes and the display returns to the face.
+Return the computer to its own network, and press the button three times to see
+the address of the device. If the connection fails, the access point stays up so
+that the settings can be sent again.
+
+The setup routes (`/`, `/scan`, `/save`, and `/info`) accept requests only from
+the setup access point. On a later boot with usable stored credentials, it stays
 off unless repeated connection failures open it for recovery.
+
+To change the settings of a device that is connected, switch off the network it
+uses or take the device out of its reach. The access point opens after repeated
+failures. If neither is possible, start over with network setup as described
+under [Troubleshooting](#troubleshooting).
 
 ### API Token
 
