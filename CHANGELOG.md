@@ -10,7 +10,11 @@ this project's code with third-party components and carries its own verification
 and attribution obligations. Build it from a checkout, and ask a running device
 for its version and build hash with `device.describe`.
 
-## Unreleased
+## 0.1.2
+
+Flashing over 0.1.1 keeps the stored Wi-Fi settings, access token and gateway
+address. The command interface has not changed. A gateway needs no change either,
+but a reply now has to fit in three minutes.
 
 ### Changed
 
@@ -46,6 +50,15 @@ for its version and build hash with `device.describe`.
   digits of the device ID. It was named after the part of the MAC address that
   stands for the manufacturer, which two units can have in common, so the name
   of every unit changes
+
+### Hardware verification
+
+- One AtomS3R on an Atomic Voice Base, one network, and the safe and debug
+  configurations. On the debug configuration, a recording and a question sent as
+  text went through the reference gateway, which answered with fixed replies.
+  The device was also set up from the start, and started with the name of a
+  network that does not exist. Speech recognition and a language model took no
+  part in this. The release configuration was built but not run on a device
 
 ## 0.1.1
 

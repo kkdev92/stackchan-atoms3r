@@ -133,7 +133,7 @@ registry. This is an abridged example:
   "boot_id": "<26-character id>",
   "uptime_ms": 1234,
   "firmware": {
-    "version": "0.1.1",
+    "version": "0.1.2",
     "idf": "<framework version>",
     "build": "<ELF hash prefix>"
   },
@@ -358,7 +358,7 @@ credentials.
 ```json
 {
   "device_id": "atoms3r-001122334455",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "ap": true,
   "ip": ""
 }
