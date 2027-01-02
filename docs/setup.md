@@ -109,7 +109,7 @@ under [Troubleshooting](#troubleshooting).
 
 ### API Token
 
-Open a serial monitor, then hold the button for about half a second while the
+Open a serial monitor, then hold the button for at least one second while the
 device is idle:
 
 ```bash

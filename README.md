@@ -74,7 +74,7 @@ and return your computer to the same network as the device.
 
 Press the button three times to see the device IP. Open a
 [serial monitor](docs/setup.md#api-token). While the device is idle, hold the
-button for about half a second to retrieve the API token. Keep it out of shared logs and screenshots.
+button for at least one second to retrieve the API token. Keep it out of shared logs and screenshots.
 
 For Bash, supply the device IP and token in `DEVICE_IP` and `STACKCHAN_TOKEN`.
 
