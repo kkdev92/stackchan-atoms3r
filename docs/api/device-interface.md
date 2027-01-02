@@ -512,6 +512,10 @@ value as completion.
 - Response headers must arrive within 10 seconds.
 - Once streaming begins, the connection is closed after 30 seconds without
   received data.
+- The conversation may take three minutes in all, from the start of the
+  request to `conversation.finished`. Keep-alives do not extend this, and the
+  time it takes to speak the reply counts. A longer reply is cut off after the
+  sentence that is being spoken.
 - The device reads in intervals of up to one second so cancellation can be
   observed.
 - Cancelling or engaging the emergency stop closes the gateway connection.

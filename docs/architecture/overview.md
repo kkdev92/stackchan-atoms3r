@@ -138,6 +138,7 @@ The gateway client uses:
 
 - 10 seconds to receive response headers
 - 30 seconds without received stream data before timeout
+- three minutes for the whole conversation, including the speech
 - one-second reads so cancellation can be observed
 - HTTP status 200 for a successful stream
 

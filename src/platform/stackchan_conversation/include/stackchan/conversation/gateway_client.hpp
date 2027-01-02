@@ -19,9 +19,10 @@
 // Deadlines
 // ---------
 // Ten seconds to receive response headers, then thirty seconds without stream
-// data (keep-alives count). Exceeding either closes the connection and reports
-// a timeout. Closing the connection is also how cancellation reaches the
-// gateway.
+// data (keep-alives count), and three minutes for the whole conversation,
+// speaking included. Exceeding any of them closes the connection and reports a
+// timeout; app::ConversationDeadline, in core, decides that. Closing the
+// connection is also how cancellation reaches the gateway.
 
 namespace stackchan::conversation {
 
